@@ -1,0 +1,668 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Interactive Synergistic Change Model</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+
+        h1 {
+            text-align: center;
+            color: #667eea;
+            margin-bottom: 10px;
+            font-size: 2em;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #666;
+            margin-bottom: 30px;
+            font-size: 1.1em;
+        }
+
+        .controls {
+            display: flex;
+            gap: 15px;
+            margin-bottom: 30px;
+            flex-wrap: wrap;
+            justify-content: center;
+        }
+
+        .btn {
+            padding: 12px 24px;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .btn-primary {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-primary:hover {
+            background: #5568d3;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-secondary {
+            background: #48bb78;
+            color: white;
+        }
+
+        .btn-secondary:hover {
+            background: #38a169;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(72, 187, 120, 0.4);
+        }
+
+        .btn-reset {
+            background: #f56565;
+            color: white;
+        }
+
+        .btn-reset:hover {
+            background: #e53e3e;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(245, 101, 101, 0.4);
+        }
+
+        .visualization {
+            background: #f7fafc;
+            border-radius: 15px;
+            padding: 40px;
+            margin-bottom: 30px;
+            position: relative;
+            min-height: 400px;
+        }
+
+        .tray-container {
+            position: relative;
+            width: 100%;
+            height: 300px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .tray {
+            position: relative;
+            width: 80%;
+            height: 8px;
+            background: linear-gradient(to bottom, #4a5568, #2d3748);
+            border-radius: 4px;
+            transition: transform 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+            transform-origin: center center;
+            box-shadow: 0 4px 10px rgba(0,0,0,0.2);
+        }
+
+        .pivot {
+            position: absolute;
+            bottom: -15px;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 0;
+            height: 0;
+            border-left: 20px solid transparent;
+            border-right: 20px solid transparent;
+            border-bottom: 25px solid #2d3748;
+        }
+
+        .marble {
+            position: absolute;
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            cursor: grab;
+            transition: all 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: bold;
+            color: white;
+            font-size: 18px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.3);
+            top: 50%;
+            transform: translateY(-50%);
+        }
+
+        .marble:hover {
+            transform: translateY(-50%) scale(1.1);
+            box-shadow: 0 6px 20px rgba(0,0,0,0.4);
+        }
+
+        .marble:active {
+            cursor: grabbing;
+        }
+
+        .marble.active {
+            background: linear-gradient(135deg, #48bb78, #38a169) !important;
+            animation: pulse 1s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { transform: translateY(-50%) scale(1); }
+            50% { transform: translateY(-50%) scale(1.05); }
+        }
+
+        .domain-labels {
+            display: flex;
+            justify-content: space-around;
+            margin-top: 60px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+
+        .domain-label {
+            text-align: center;
+            font-size: 12px;
+            color: #4a5568;
+            font-weight: 600;
+            padding: 8px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+            flex: 1;
+            min-width: 150px;
+        }
+
+        .status-indicator {
+            text-align: center;
+            margin-top: 20px;
+            font-size: 24px;
+            font-weight: bold;
+            padding: 15px;
+            border-radius: 10px;
+            background: white;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .status-unstable {
+            color: #f56565;
+        }
+
+        .status-tipping {
+            color: #ed8936;
+        }
+
+        .status-stable {
+            color: #48bb78;
+        }
+
+        .info-panel {
+            background: linear-gradient(135deg, #667eea15, #764ba215);
+            border-radius: 15px;
+            padding: 25px;
+            margin-bottom: 20px;
+            border-left: 5px solid #667eea;
+        }
+
+        .info-panel h2 {
+            color: #667eea;
+            margin-bottom: 15px;
+            font-size: 1.5em;
+        }
+
+        .info-panel p {
+            line-height: 1.8;
+            color: #4a5568;
+            margin-bottom: 12px;
+        }
+
+        .info-panel ul {
+            margin-left: 20px;
+            color: #4a5568;
+            line-height: 1.8;
+        }
+
+        .info-panel li {
+            margin-bottom: 8px;
+        }
+
+        .stage-info {
+            background: white;
+            border-radius: 12px;
+            padding: 20px;
+            margin-top: 20px;
+            box-shadow: 0 4px 15px rgba(0,0,0,0.1);
+        }
+
+        .stage-info h3 {
+            color: #667eea;
+            margin-bottom: 10px;
+        }
+
+        .direction-arrow {
+            position: absolute;
+            top: 50px;
+            right: 40px;
+            font-size: 14px;
+            color: #4a5568;
+            font-weight: 600;
+        }
+
+        .direction-arrow::after {
+            content: '→';
+            font-size: 24px;
+            margin-left: 10px;
+            color: #667eea;
+        }
+
+        .legend {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 15px;
+            margin-top: 20px;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 10px;
+            background: white;
+            border-radius: 8px;
+            box-shadow: 0 2px 5px rgba(0,0,0,0.05);
+        }
+
+        .legend-color {
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
+            flex-shrink: 0;
+        }
+
+        .legend-text {
+            font-size: 13px;
+            color: #4a5568;
+            font-weight: 500;
+        }
+
+        @media (max-width: 768px) {
+            .container {
+                padding: 20px;
+            }
+            
+            h1 {
+                font-size: 1.5em;
+            }
+            
+            .tray {
+                width: 95%;
+            }
+            
+            .marble {
+                width: 35px;
+                height: 35px;
+                font-size: 16px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>🎯 Synergistic Change Model</h1>
+        <p class="subtitle">Interactive Tipping Tray Demonstration</p>
+
+        <div class="controls">
+            <button class="btn btn-primary" onclick="demonstrateSingleDomain()">Single Domain (Relapse)</button>
+            <button class="btn btn-secondary" onclick="demonstrateMultiDomain()">Multi-Domain (Synergy)</button>
+            <button class="btn btn-reset" onclick="resetSystem()">Reset System</button>
+        </div>
+
+        <div class="visualization">
+            <div class="direction-arrow">Direction of desired change</div>
+            <div class="tray-container">
+                <div class="tray" id="tray">
+                    <div class="pivot"></div>
+                    <div class="marble" id="marble1" style="background: linear-gradient(135deg, #4299e1, #3182ce);">1</div>
+                    <div class="marble" id="marble2" style="background: linear-gradient(135deg, #9f7aea, #805ad5);">2</div>
+                    <div class="marble" id="marble3" style="background: linear-gradient(135deg, #ed8936, #dd6b20);">3</div>
+                    <div class="marble" id="marble4" style="background: linear-gradient(135deg, #f56565, #e53e3e);">4</div>
+                    <div class="marble" id="marble5" style="background: linear-gradient(135deg, #ecc94b, #d69e2e);">5</div>
+                </div>
+            </div>
+
+            <div class="domain-labels">
+                <div class="domain-label">1. Attention & Awareness</div>
+                <div class="domain-label">2. Comprehension & Coping</div>
+                <div class="domain-label">3. Emotions</div>
+                <div class="domain-label">4. Goals & Habits</div>
+                <div class="domain-label">5. Relationships & Virtues</div>
+            </div>
+
+            <div class="status-indicator" id="statusIndicator">
+                System Status: <span id="statusText" class="status-unstable">Unstable (Original State)</span>
+            </div>
+        </div>
+
+        <div class="info-panel">
+            <h2>💡 How It Works</h2>
+            <p><strong>The Tipping Tray Analogy:</strong> Each numbered marble represents one of the five key domains of psycho-social functioning in positive psychology. The tray balances on a central pivot, representing the dynamic stability of your psychological system.</p>
+            
+            <div class="stage-info" id="stageInfo">
+                <h3>Current Stage: Initial State</h3>
+                <p>All marbles are positioned on the left (undesired functioning). The system is stable in this negative state due to the interconnections between domains.</p>
+            </div>
+
+            <p><strong>Try the demonstrations:</strong></p>
+            <ul>
+                <li><strong>Single Domain (Relapse):</strong> When you improve just ONE domain through an intervention, the marble moves right temporarily. But without support from other domains, it rolls back when the intervention ends—this is <em>relapse</em>.</li>
+                <li><strong>Multi-Domain (Synergy):</strong> When you improve MULTIPLE domains simultaneously, their combined weight tips the entire tray! The system stabilizes in a new, positive configuration—this is <em>lasting change</em>.</li>
+            </ul>
+        </div>
+
+        <div class="info-panel">
+            <h2>🔬 The Science Behind It</h2>
+            <p>The Synergistic Change Model (SCM) is based on complex dynamic systems theory. It explains why some positive psychology interventions create lasting change while others don't:</p>
+            
+            <ul>
+                <li><strong>Relapse:</strong> Changes in one domain are undermined by unchanged patterns in other domains (e.g., learning optimism but still having pessimistic friends)</li>
+                <li><strong>Spill-over:</strong> Positive changes in one domain temporarily influence others (e.g., mindfulness training improving emotional regulation)</li>
+                <li><strong>Synergy:</strong> Multiple domains mutually reinforce each other, creating a new stable pattern (e.g., gratitude practice + social connections + positive emotions + mindful awareness = lasting well-being)</li>
+            </ul>
+
+            <h3 style="color: #667eea; margin-top: 20px; margin-bottom: 10px;">The Five Domains:</h3>
+            <div class="legend">
+                <div class="legend-item">
+                    <div class="legend-color" style="background: linear-gradient(135deg, #4299e1, #3182ce);"></div>
+                    <span class="legend-text">Attention & Awareness (mindfulness, presence)</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: linear-gradient(135deg, #9f7aea, #805ad5);"></div>
+                    <span class="legend-text">Comprehension & Coping (optimism, resilience)</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: linear-gradient(135deg, #ed8936, #dd6b20);"></div>
+                    <span class="legend-text">Emotions (positivity, regulation)</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: linear-gradient(135deg, #f56565, #e53e3e);"></div>
+                    <span class="legend-text">Goals & Habits (perseverance, routines)</span>
+                </div>
+                <div class="legend-item">
+                    <div class="legend-color" style="background: linear-gradient(135deg, #ecc94b, #d69e2e);"></div>
+                    <span class="legend-text">Relationships & Virtues (connection, compassion)</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="info-panel">
+            <h2>🎯 Practical Applications</h2>
+            <p><strong>Three strategies for creating lasting change:</strong></p>
+            <ol>
+                <li><strong>Target Pivotal Elements:</strong> Focus on powerful elements like positive emotions or positive expectancy that naturally influence multiple domains</li>
+                <li><strong>Leverage Existing Strengths:</strong> Build interventions around your character strengths and values for natural synergy</li>
+                <li><strong>Target Multiple Elements:</strong> Design interventions that address several domains simultaneously (e.g., gratitude + mindfulness + social connection)</li>
+            </ol>
+        </div>
+    </div>
+
+    <script>
+        const marbles = ['marble1', 'marble2', 'marble3', 'marble4', 'marble5'];
+        const tray = document.getElementById('tray');
+        const statusText = document.getElementById('statusText');
+        const stageInfo = document.getElementById('stageInfo');
+        
+        let marblePositions = [5, 5, 5, 5, 5]; // All start at left (5%)
+
+        function updateMarblePositions() {
+            marbles.forEach((id, index) => {
+                const marble = document.getElementById(id);
+                const trayRotation = getCurrentRotation();
+                
+                // Position marble along the tray
+                marble.style.left = `${marblePositions[index]}%`;
+                
+                // Adjust vertical position based on tray rotation
+                const relativePos = marblePositions[index] - 50; // Distance from center
+                const verticalOffset = Math.tan(trayRotation * Math.PI / 180) * relativePos * 0.5;
+                marble.style.top = `${50 + verticalOffset}%`;
+            });
+            updateTrayRotation();
+            updateStatus();
+        }
+
+        function getCurrentRotation() {
+            const transform = window.getComputedStyle(tray).transform;
+            if (transform === 'none') return 0;
+            
+            const values = transform.split('(')[1].split(')')[0].split(',');
+            const a = parseFloat(values[0]);
+            const b = parseFloat(values[1]);
+            return Math.round(Math.atan2(b, a) * (180 / Math.PI));
+        }
+
+        function updateTrayRotation() {
+            // Calculate moment (torque) around the pivot point
+            let totalMoment = 0;
+            marblePositions.forEach(pos => {
+                const distanceFromCenter = pos - 50; // Negative = left, Positive = right
+                totalMoment += distanceFromCenter;
+            });
+            
+            // Convert moment to rotation angle (max 15 degrees)
+            const maxRotation = 15;
+            const rotation = Math.max(-maxRotation, Math.min(maxRotation, totalMoment / 20));
+            tray.style.transform = `rotate(${rotation}deg)`;
+        }
+
+        function updateStatus() {
+            const avgPosition = marblePositions.reduce((a, b) => a + b) / marblePositions.length;
+            const activeCount = marblePositions.filter(pos => pos > 70).length;
+            
+            if (activeCount >= 4) {
+                statusText.textContent = 'Stable (Positive Change Achieved!)';
+                statusText.className = 'status-stable';
+            } else if (activeCount >= 2) {
+                statusText.textContent = 'Tipping (Change in Progress)';
+                statusText.className = 'status-tipping';
+            } else {
+                statusText.textContent = 'Unstable (Original State)';
+                statusText.className = 'status-unstable';
+            }
+        }
+
+        async function demonstrateSingleDomain() {
+            // Reset first
+            marblePositions = [5, 5, 5, 5, 5];
+            marbles.forEach(id => document.getElementById(id).classList.remove('active'));
+            updateMarblePositions();
+            
+            stageInfo.innerHTML = `
+                <h3>Stage 1: Single-Domain Intervention</h3>
+                <p>An intervention targets just ONE domain (e.g., gratitude journaling for Emotions). Watch as the marble moves right...</p>
+            `;
+            
+            await sleep(1000);
+            
+            // Move one marble to the right
+            const targetMarble = 2; // Emotions
+            marbles.forEach((id, i) => {
+                if (i === targetMarble) {
+                    document.getElementById(id).classList.add('active');
+                }
+            });
+            marblePositions[targetMarble] = 85;
+            updateMarblePositions();
+            
+            stageInfo.innerHTML = `
+                <h3>Stage 2: Temporary Change</h3>
+                <p>During the intervention, one domain improves significantly. However, the other domains haven't changed, creating imbalance...</p>
+            `;
+            
+            await sleep(3000);
+            
+            // Relapse - marble returns to left
+            stageInfo.innerHTML = `
+                <h3>Stage 3: Relapse</h3>
+                <p>⚠️ After the intervention ends, the unchanged domains (old habits, negative thoughts, unchanged relationships) pull the system back. This is why many positive psychology interventions don't last!</p>
+            `;
+            
+            marblePositions[targetMarble] = 5;
+            document.getElementById(marbles[targetMarble]).classList.remove('active');
+            updateMarblePositions();
+        }
+
+        async function demonstrateMultiDomain() {
+            // Reset first
+            marblePositions = [5, 5, 5, 5, 5];
+            marbles.forEach(id => document.getElementById(id).classList.remove('active'));
+            updateMarblePositions();
+            
+            stageInfo.innerHTML = `
+                <h3>Stage 1: Multi-Domain Intervention</h3>
+                <p>An intervention targets MULTIPLE domains simultaneously. For example: mindfulness (1) + reframing (2) + gratitude (3) + goal-setting (4) + strengthening relationships (5).</p>
+            `;
+            
+            await sleep(1500);
+            
+            // Move marbles one by one
+            for (let i = 0; i < 5; i++) {
+                marblePositions[i] = 85;
+                document.getElementById(marbles[i]).classList.add('active');
+                updateMarblePositions();
+                await sleep(600);
+            }
+            
+            stageInfo.innerHTML = `
+                <h3>Stage 2: Synergistic Tipping Point</h3>
+                <p>🎉 As multiple domains improve, they reach a critical mass. The system TIPS to a new stable configuration! The domains now reinforce each other in an upward spiral.</p>
+            `;
+            
+            await sleep(2000);
+            
+            stageInfo.innerHTML = `
+                <h3>Stage 3: Stable Positive State</h3>
+                <p>✨ The system has stabilized in a positive configuration. Even when the intervention ends, the changes are maintained because all domains support each other. This is lasting change!</p>
+            `;
+        }
+
+        function resetSystem() {
+            marblePositions = [5, 5, 5, 5, 5];
+            marbles.forEach(id => document.getElementById(id).classList.remove('active'));
+            updateMarblePositions();
+            
+            stageInfo.innerHTML = `
+                <h3>Current Stage: Initial State</h3>
+                <p>All marbles are positioned on the left (undesired functioning). The system is stable in this negative state due to the interconnections between domains.</p>
+            `;
+        }
+
+        function sleep(ms) {
+            return new Promise(resolve => setTimeout(resolve, ms));
+        }
+
+        // Initialize
+        updateMarblePositions();
+
+        // Make marbles draggable
+        marbles.forEach((id, index) => {
+            const marble = document.getElementById(id);
+            let isDragging = false;
+            
+            marble.addEventListener('mousedown', (e) => {
+                isDragging = true;
+                marble.style.cursor = 'grabbing';
+                e.preventDefault();
+            });
+            
+            marble.addEventListener('touchstart', (e) => {
+                isDragging = true;
+                e.preventDefault();
+            });
+            
+            const handleMove = (clientX) => {
+                if (!isDragging) return;
+                
+                const trayRect = tray.getBoundingClientRect();
+                const relativeX = clientX - trayRect.left;
+                const percentage = Math.max(5, Math.min(95, (relativeX / trayRect.width) * 100));
+                
+                marblePositions[index] = percentage;
+                
+                // Mark marble as active if moved significantly right
+                if (percentage > 70) {
+                    marble.classList.add('active');
+                } else {
+                    marble.classList.remove('active');
+                }
+                
+                updateMarblePositions();
+                
+                // Update stage info for manual dragging
+                const activeCount = marblePositions.filter(pos => pos > 70).length;
+                if (activeCount === 0) {
+                    stageInfo.innerHTML = `
+                        <h3>Manual Exploration: Initial State</h3>
+                        <p>Try dragging marbles to the right to simulate improvements in different domains!</p>
+                    `;
+                } else if (activeCount < 3) {
+                    stageInfo.innerHTML = `
+                        <h3>Manual Exploration: Insufficient Change</h3>
+                        <p>You've improved ${activeCount} domain${activeCount > 1 ? 's' : ''}. The system remains unstable. Try moving more marbles to see the tipping point!</p>
+                    `;
+                } else if (activeCount < 5) {
+                    stageInfo.innerHTML = `
+                        <h3>Manual Exploration: Approaching Synergy</h3>
+                        <p>You've improved ${activeCount} domains! The system is starting to tip. Add one or two more for full stability.</p>
+                    `;
+                } else {
+                    stageInfo.innerHTML = `
+                        <h3>Manual Exploration: Full Synergy Achieved!</h3>
+                        <p>🎉 All five domains are in the positive range! The system has tipped completely and is now stable in a positive state.</p>
+                    `;
+                }
+            };
+            
+            document.addEventListener('mousemove', (e) => {
+                handleMove(e.clientX);
+            });
+            
+            document.addEventListener('touchmove', (e) => {
+                if (e.touches.length > 0) {
+                    handleMove(e.touches[0].clientX);
+                }
+            });
+            
+            const handleEnd = () => {
+                if (isDragging) {
+                    isDragging = false;
+                    marble.style.cursor = 'grab';
+                }
+            };
+            
+            document.addEventListener('mouseup', handleEnd);
+            document.addEventListener('touchend', handleEnd);
+        });
+    </script>
+</body>
+</html>
